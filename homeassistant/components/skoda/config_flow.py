@@ -19,6 +19,7 @@ from skoda_public_api.models.vehicle import VehicleResponse
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_API_KEY
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -26,7 +27,13 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .const import CONF_VIN, DOMAIN, MYSKODA_URL
+from .const import (
+    CONF_VIN,
+    DOMAIN,
+    ISSUE_API_KEY_EXPIRING,
+    ISSUE_API_KEY_EXPIRING_SOON,
+    MYSKODA_URL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -145,6 +152,10 @@ class SkodaConfigFlow(ConfigFlow, domain=DOMAIN):
             if error:
                 errors["base"] = error
             else:
+                for key in (ISSUE_API_KEY_EXPIRING, ISSUE_API_KEY_EXPIRING_SOON):
+                    ir.async_delete_issue(
+                        self.hass, DOMAIN, f"{key}_{reauth_entry.entry_id}"
+                    )
                 return self.async_update_reload_and_abort(
                     reauth_entry,
                     data_updates={CONF_API_KEY: api_key},

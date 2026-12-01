@@ -53,6 +53,7 @@ def mock_skoda_client(vehicle_fixture: str) -> Generator[AsyncMock]:
         ),
     ):
         client = mock_client.return_value
+        client.api_key_expires_at = None
         client.get_vehicle.return_value = VehicleResponse.model_validate(
             load_json_object_fixture(vehicle_fixture, DOMAIN)
         )
